@@ -157,56 +157,40 @@ async function saveSession(result) {
 }
 
 async function loadDashboard() {
-  const container = document.getElementById("playerBalances");
-  container.textContent = "Daten werden geladen ...";
+  const result = await api("listData", {
+    token: localStorage.getItem("ah_token")
+  });
 
-  try {
-    const data = await api("listData", {
-      token: localStorage.getItem("ah_token")
-    });
+  if (!result.success) {
+    alert(result.error || "Fehler beim Laden der Kassenübersicht");
+    return;
+  }
 
-    const balances = {};
+  const data = result.data;
+  const balances = {};
 
-    data.spieler.forEach(player => {
-      balances[player.id] = {
-        name: player.name,
-        balance: 0
-      };
-    });
+  data.spieler.forEach(player => {
+    balances[player.id] = Number(player.anfangssaldo || 0);
+  });
 
-    data.buchungen.forEach(booking => {
-      if (booking.Status !== "Storniert" &&
-          balances[booking.SpielerID]) {
-        balances[booking.SpielerID].balance +=
-          Number(booking.Betrag || 0);
+  data.buchungen
+    .filter(b => b.Status !== "Storniert")
+    .forEach(b => {
+      if (balances[b.SpielerID] !== undefined) {
+        balances[b.SpielerID] += Number(b.Betrag || 0);
       }
     });
 
-    container.replaceChildren();
+  const list = document.getElementById("cashList");
 
-    Object.values(balances)
-      .sort((a, b) => a.name.localeCompare(b.name, "de"))
-      .forEach(player => {
-        const row = document.createElement("div");
-        row.style.cssText =
-          "display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ddd";
-
-        const name = document.createElement("span");
-        name.textContent = player.name;
-
-        const amount = document.createElement("strong");
-        amount.textContent = player.balance.toLocaleString("de-DE", {
-          style: "currency",
-          currency: "EUR"
-        });
-
-        row.append(name, amount);
-        container.appendChild(row);
-      });
-
-  } catch (error) {
-    container.textContent = error.message;
-  }
+  list.innerHTML = data.spieler
+    .sort((a, b) => a.name.localeCompare(b.name, "de"))
+    .map(player => `
+      <div class="cash-row">
+        <span>${player.name}</span>
+        <strong>${balances[player.id].toFixed(2).replace(".", ",")} €</strong>
+      </div>
+    `).join("");
 }
 
 function logout() {
