@@ -22,6 +22,19 @@ button:hover{background:#1b477b}
 .success{color:#18743a}
 .hidden{display:none}
 footer{text-align:center;color:#718096;font-size:12px;padding:20px}
+main{max-width:760px;margin:35px auto;padding:0 16px}
+.player-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.player-card{display:flex;align-items:center;gap:12px;padding:14px;background:#f7f9fc;border:1px solid #e1e7ef;border-radius:10px}
+.avatar{width:42px;height:42px;flex-shrink:0;border-radius:50%;background:#102b50;color:white;display:flex;align-items:center;justify-content:center;font-weight:bold}
+.player-info{min-width:0;flex:1}
+.player-name{font-weight:bold;font-size:13px;overflow-wrap:anywhere}
+.player-balance{font-size:15px;font-weight:bold;margin-top:5px}
+.positive{color:#16803c}
+.negative{color:#c62828}
+.zero{color:#64748b}
+.total-box{background:#102b50;color:white;padding:18px;border-radius:10px;margin-bottom:16px;display:flex;justify-content:space-between;gap:10px}
+.total-box strong{font-size:19px}
+@media(max-width:480px){.player-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -33,7 +46,12 @@ footer{text-align:center;color:#718096;font-size:12px;padding:20px}
 
 <section class="card hidden" id="dashboard">
   <h2>Kassenübersicht</h2>
-  <div id="playerBalances">Daten werden geladen ...</div>
+  <div class="total-box">
+    <span>Gesamter Kassenstand</span>
+    <strong id="totalBalance">0,00 €</strong>
+  </div>
+  <input id="playerSearch" placeholder="Spieler suchen ..." oninput="renderPlayerCards()">
+  <div id="playerBalances" class="player-grid"></div>
   <button class="secondary" onclick="logout()">Abmelden</button>
 </section>
 
