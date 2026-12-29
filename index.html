@@ -1,1 +1,152 @@
 
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AH Bammental</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#eef1f5;color:#172033}
+header{background:#102b50;color:white;padding:25px 20px;text-align:center}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;color:#cbd8e8}
+main{max-width:440px;margin:35px auto;padding:0 16px}
+.card{background:white;border-radius:12px;padding:24px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
+h2{font-size:19px;margin:0 0 18px}
+input{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd3dd;border-radius:7px;font-size:16px}
+button{width:100%;padding:14px;background:#102b50;color:white;border:0;border-radius:7px;font-size:16px;font-weight:bold;cursor:pointer}
+button:hover{background:#1b477b}
+.secondary{background:#64748b;margin-top:8px}
+.message{margin-top:12px;font-size:14px;line-height:1.5}
+.error{color:#b42318}
+.success{color:#18743a}
+.hidden{display:none}
+footer{text-align:center;color:#718096;font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>AH Bammental</h1>
+  <p>Lebenserfahrene Fußballspielende</p>
+</header>
+
+<main>
+
+  <section class="card" id="loginBox">
+    <h2>Spieler-Anmeldung</h2>
+    <input id="loginName" placeholder="Dein Name" autocomplete="username">
+    <input id="loginPin" type="password" placeholder="Deine PIN" inputmode="numeric" autocomplete="current-password">
+    <button onclick="login()">Anmelden</button>
+    <div id="loginMessage" class="message"></div>
+  </section>
+
+  <section class="card" id="registerBox">
+    <h2>Erstmalige Registrierung</h2>
+    <input id="registerCode" placeholder="Persönlicher Registrierungscode">
+    <input id="registerPin" type="password" placeholder="Neue PIN (6–12 Ziffern)" inputmode="numeric">
+    <input id="registerPinRepeat" type="password" placeholder="PIN wiederholen" inputmode="numeric">
+    <button onclick="register()">Registrieren</button>
+    <div id="registerMessage" class="message"></div>
+  </section>
+
+  <section class="card">
+    <h2>Administrator</h2>
+    <input id="adminPin" type="password" placeholder="Admin-PIN" inputmode="numeric">
+    <button onclick="adminLogin()">Admin-Anmeldung</button>
+    <div id="adminMessage" class="message"></div>
+  </section>
+
+</main>
+
+<footer>FC Victoria Bammental 1910 e.V.</footer>
+
+<script>
+const API_URL = "https://script.google.com/macros/s/AKfycbxWkyXCEDAXPWLhnPPf89dS4lMeS-KASBRxP3qrGo5g8_2LbmjA3dXs_F5ATJHbVrbIlQ/exec";
+
+async function api(action, data = {}) {
+  const response = await fetch(API_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "text/plain;charset=utf-8"
+    },
+    body: JSON.stringify({ action, ...data })
+  });
+
+  const result = await response.json();
+
+  if (!result.success) {
+    throw new Error(result.error || "Unbekannter Fehler");
+  }
+
+  return result.data;
+}
+
+function showMessage(id, message, success = false) {
+  const element = document.getElementById(id);
+  element.textContent = message;
+  element.className = "message " + (success ? "success" : "error");
+}
+
+async function login() {
+  const name = document.getElementById("loginName").value.trim();
+  const pin = document.getElementById("loginPin").value;
+
+  try {
+    const result = await api("login", { name, pin });
+    saveSession(result);
+    showMessage("loginMessage", "Anmeldung erfolgreich.", true);
+  } catch (error) {
+    showMessage("loginMessage", error.message);
+  }
+}
+
+async function register() {
+  const code = document.getElementById("registerCode").value.trim();
+  const pin = document.getElementById("registerPin").value;
+  const repeat = document.getElementById("registerPinRepeat").value;
+
+  if (pin !== repeat) {
+    showMessage("registerMessage", "Die PINs stimmen nicht überein.");
+    return;
+  }
+
+  if (!/^\d{6,12}$/.test(pin)) {
+    showMessage("registerMessage", "Die PIN muss 6 bis 12 Ziffern enthalten.");
+    return;
+  }
+
+  try {
+    const result = await api("register", { code, pin });
+    saveSession(result);
+    showMessage("registerMessage", "Registrierung erfolgreich.", true);
+  } catch (error) {
+    showMessage("registerMessage", error.message);
+  }
+}
+
+async function adminLogin() {
+  const pin = document.getElementById("adminPin").value;
+
+  try {
+    const result = await api("adminLogin", { pin });
+    saveSession(result);
+    showMessage("adminMessage", "Admin-Anmeldung erfolgreich.", true);
+  } catch (error) {
+    showMessage("adminMessage", error.message);
+  }
+}
+
+function saveSession(result) {
+  localStorage.setItem("ah_token", result.token);
+  localStorage.setItem("ah_role", result.role);
+
+  // Das Dashboard folgt im nächsten Entwicklungsschritt.
+  alert("Anmeldung erfolgreich. Das Dashboard wird im nächsten Schritt ergänzt.");
+}
+</script>
+
+</body>
+</html>
+
