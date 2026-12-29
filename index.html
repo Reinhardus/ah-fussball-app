@@ -69,7 +69,7 @@ footer{text-align:center;color:#718096;font-size:12px;padding:20px}
 <footer>FC Victoria Bammental 1910 e.V.</footer>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbxWkyXCEDAXPWLhnPPf89dS4lMeS-KASBRxP3qrGo5g8_2LbmjA3dXs_F5ATJHbVrbIlQ/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbz-aqxWOfGpDEOcf2GcDLdpQZk_tFQej-fRNrtUAv4IgMv8rwLRSt3wRypGVA2XmzpFPg/exec";
 
 async function api(action, data = {}) {
   const response = await fetch(API_URL, {
@@ -157,23 +157,22 @@ async function saveSession(result) {
 }
 
 async function loadDashboard() {
-  const result = await api("listData", {
+  const data = await api("listData", {
     token: localStorage.getItem("ah_token")
   });
 
-  if (!result.success) {
-    alert(JSON.stringify(result));
+  if (!data || !Array.isArray(data.spieler)) {
+    alert("Die Spielerdaten konnten nicht geladen werden.");
     return;
   }
 
-  const data = result.data;
   const balances = {};
 
   data.spieler.forEach(player => {
     balances[player.id] = Number(player.anfangssaldo || 0);
   });
 
-  data.buchungen
+  (data.buchungen || [])
     .filter(b => b.Status !== "Storniert")
     .forEach(b => {
       if (balances[b.SpielerID] !== undefined) {
