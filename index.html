@@ -162,7 +162,7 @@ async function loadDashboard() {
   });
 
   if (!result.success) {
-    alert(result.error || "Fehler beim Laden der Kassenübersicht");
+    alert(JSON.stringify(result));
     return;
   }
 
