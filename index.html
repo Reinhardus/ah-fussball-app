@@ -32,6 +32,12 @@ footer{text-align:center;color:#718096;font-size:12px;padding:20px}
   <p>Lebenserfahrene Fußballspielende</p>
 </header>
 
+<section class="card hidden" id="dashboard">
+  <h2>Kassenübersicht</h2>
+  <div id="playerBalances">Daten werden geladen ...</div>
+  <button class="secondary" onclick="logout()">Abmelden</button>
+</section>
+
 <main>
 
   <section class="card" id="loginBox">
@@ -138,13 +144,77 @@ async function adminLogin() {
   }
 }
 
-function saveSession(result) {
+
+async function saveSession(result) {
   localStorage.setItem("ah_token", result.token);
   localStorage.setItem("ah_role", result.role);
 
-  // Das Dashboard folgt im nächsten Entwicklungsschritt.
-  alert("Anmeldung erfolgreich. Das Dashboard wird im nächsten Schritt ergänzt.");
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("registerBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  await loadDashboard();
 }
+
+async function loadDashboard() {
+  const container = document.getElementById("playerBalances");
+  container.textContent = "Daten werden geladen ...";
+
+  try {
+    const data = await api("listData", {
+      token: localStorage.getItem("ah_token")
+    });
+
+    const balances = {};
+
+    data.spieler.forEach(player => {
+      balances[player.id] = {
+        name: player.name,
+        balance: 0
+      };
+    });
+
+    data.buchungen.forEach(booking => {
+      if (booking.Status !== "Storniert" &&
+          balances[booking.SpielerID]) {
+        balances[booking.SpielerID].balance +=
+          Number(booking.Betrag || 0);
+      }
+    });
+
+    container.replaceChildren();
+
+    Object.values(balances)
+      .sort((a, b) => a.name.localeCompare(b.name, "de"))
+      .forEach(player => {
+        const row = document.createElement("div");
+        row.style.cssText =
+          "display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #ddd";
+
+        const name = document.createElement("span");
+        name.textContent = player.name;
+
+        const amount = document.createElement("strong");
+        amount.textContent = player.balance.toLocaleString("de-DE", {
+          style: "currency",
+          currency: "EUR"
+        });
+
+        row.append(name, amount);
+        container.appendChild(row);
+      });
+
+  } catch (error) {
+    container.textContent = error.message;
+  }
+}
+
+function logout() {
+  localStorage.removeItem("ah_token");
+  localStorage.removeItem("ah_role");
+  location.reload();
+}
+
 </script>
 
 </body>
