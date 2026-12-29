@@ -159,7 +159,7 @@ async function loadDashboard() {
   const data = await api("listData", {
     token: localStorage.getItem("ah_token")
   });
-
+alert(JSON.stringify(data.spieler[0]));
   if (!data || !Array.isArray(data.spieler)) {
     alert("Die Spielerdaten konnten nicht geladen werden.");
     return;
