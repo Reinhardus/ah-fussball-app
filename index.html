@@ -61,7 +61,7 @@ table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px sol
 .frei{display:flex;flex-wrap:wrap;gap:6px}.frei input{width:100%!important}.vorbehalt{opacity:.65}
 .nav{display:flex;justify-content:space-between;align-items:center;color:var(--weiss);margin:26px 0 12px;gap:8px}
 @media(prefers-reduced-motion:reduce){.blatt{display:none}}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}#termine,#kasse,#infos,#preisfeld{scroll-margin-top:62px}
 .raster{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.raster>*{min-width:0}
 input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste span{overflow-wrap:anywhere}
 .zeile input{flex:none}
@@ -78,6 +78,12 @@ input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste s
   .sprung{display:flex;gap:4px;position:sticky;top:0;z-index:5;background:var(--nacht);padding:8px 0}
   .sprung a{flex:1;text-align:center;color:#fff;border:1px solid #6d83b5;border-radius:8px;padding:9px 2px;text-decoration:none;font-size:14px}
 }
+.box .wahl button.aktiv.j{background:#137a3d;color:#fff}.box .wahl button.aktiv.v{background:#ffd43b;color:#000}.box .wahl button.aktiv.n{background:#c22a2a;color:#fff}
+.kopf>div:last-child{min-width:0}.kopf h2.kasse{font-size:clamp(19px,6vw,30px);white-space:nowrap;overflow-wrap:normal}
+td+td{white-space:nowrap;width:1%;padding-left:10px;overflow-wrap:normal}
+#aktuell,.pre{white-space:pre-line}textarea{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #b9c3d8;margin-top:8px}
+.box button.klein{width:auto;padding:6px 10px;font-size:13px;margin:4px 0}
+.wappen img{width:100%;height:100%;object-fit:cover}label.wappen{cursor:pointer;position:relative}
 </style>
 </head>
 <body>
@@ -86,6 +92,7 @@ input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste s
 </header>
 <main>
   <div id="start">
+    <div class="box"><h2>Aktuelle Informationen</h2><p class="pre" id="offenInfo">Einen guten Jahresstart an alle, Gesundheit und Glück für Euch und Eure Familien</p></div>
     <div class="box"><h2>Nächste Termine</h2><div id="offen"><p>Wird geladen …</p></div></div>
     <form class="box" onsubmit="anmelden(event,'login')">
       <h2>Spieler-Anmeldung</h2>
@@ -115,8 +122,8 @@ input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste s
   <div id="album" class="hidden">
     <nav class="sprung"><a href="#termine">Termine</a><a href="#kasse">Kasse</a><a href="#infos">Infos</a><a href="#preisfeld">Preise</a></nav>
     <div class="raster">
-      <div id="termine"></div>
-      <div id="kasse"><input id="suche" type="search" placeholder="Spieler suchen und aufschlagen" oninput="suchen(this.value)">
+      <div><div class="box" id="infos"><h2>Aktuelle Informationen</h2><p id="aktuell"></p><div id="aktuellAdmin"></div></div><div id="termine"></div></div>
+      <div><div id="kasse"><input id="suche" type="search" placeholder="Spieler suchen und aufschlagen" oninput="suchen(this.value)">
     <div class="buch" id="buch"><div class="seite" id="seite"></div></div>
     <div class="nav">
       <button id="zurueck" onclick="zeige(pos-1)">Zurück</button>
@@ -124,8 +131,8 @@ input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste s
       <button id="weiter" onclick="zeige(pos+1)">Weiter</button>
     </div>
       </div>
-      <div class="box" id="infos"><h2>Aktuelle Informationen</h2><p id="aktuell"></p></div>
-      <div class="box" id="preisfeld"><h2>Preisliste</h2><table id="preise"></table></div>
+      
+    <div class="box" id="preisfeld"><h2>Preisliste</h2><table id="preise"></table></div></div>
     </div>
     <button class="still" style="width:100%" onclick="abmelden()">Abmelden</button>
   </div>
@@ -188,7 +195,7 @@ function aufbauen(data) {
     const buchungen = (data.buchungen || []).filter(b => b.SpielerID === p.id && b.Status !== "Storniert");
     const gueltig = buchungen.filter(b => b.Status !== "Vorbehalt");
     const saldo = gueltig.reduce((s,b) => s + VORZEICHEN * Number(b.Betrag || 0), Number(p.anfangssaldo || 0));
-    return {id:p.id, name:p.name, start:Number(p.anfangssaldo || 0), buchungen:buchungen.reverse(), saldo};
+    return {id:p.id, bild:p.bild, name:p.name, start:Number(p.anfangssaldo || 0), buchungen:buchungen.reverse(), saldo};
   }).sort((a,b) => a.name.localeCompare(b.name,"de"));
   const preise = (data.leistungen || []).filter(l => !FREI.includes(l.Leistung));
   leistungen = [...preise, ...FREI.map(n => ({Leistung:n}))];
@@ -202,19 +209,24 @@ function aufbauen(data) {
   $("seite").innerHTML = inhalt(pos);
   knoepfe();
   termine();
+  $("aktuellAdmin").innerHTML = ich?.role === "admin" ? `<details><summary>Text ändern</summary><textarea id="neuText" rows="4" maxlength="1000">${esc($("aktuell").textContent)}</textarea><button onclick="infoSpeichern(this)">Speichern</button></details>` : "";
 }
 
 function inhalt(i) {
   if (i === 0) {
     const summe = spieler.reduce((s,p) => s + p.saldo, 0);
-    return `<div class="kopf"><div class="wappen">€</div><h2>Mannschaftskasse</h2></div>
+    return `<div class="kopf"><div class="wappen">€</div><h2 class="kasse">Mannschaftskasse</h2></div>
       <div class="saldo"><span>Summe aller Salden</span><span class="gross ${farbe(summe)}">${euro(summe)}</span></div>
       <div class="info">Zum Buchen eine Spielerkarte antippen.</div>
       <ul class="liste">${spieler.map((p,n) => `<li><button onclick="zeige(${n+1})"><span>${esc(p.name)}</span><b class="${farbe(p.saldo)}">${euro(p.saldo)}</b></button></li>`).join("")}</ul>`;
   }
   const p = spieler[i-1];
   const kuerzel = p.name.split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
-  const zeilen = p.buchungen.map(b => {
+  const grenze = new Date(); grenze.setHours(0,0,0,0); grenze.setDate(grenze.getDate() - 42);
+  const alt = b => b.Status !== "Vorbehalt" && b.Datum && new Date(b.Datum) < grenze;
+  const alte = p.buchungen.filter(alt);
+  const uebertrag = alte.reduce((sum,b) => sum + VORZEICHEN * Number(b.Betrag || 0), p.start);
+  const zeilen = p.buchungen.filter(b => !alt(b)).map(b => {
     const d = new Date(b.Datum);
     const datum = b.Datum && !isNaN(d) ? d.toLocaleDateString("de-DE") : "";
     const offen = b.Status === "Vorbehalt", admin = ich?.role === "admin" && b.BuchungsID;
@@ -232,9 +244,9 @@ function inhalt(i) {
       <input class="zweck" name="zweck${n}" maxlength="100" placeholder="Verwendungszweck (optional)"></div>`;
   const formular = !darf ? "" : !leistungen.length ? `<div class="info">Noch keine Leistungen mit Preis angelegt.</div>` :
     `<form class="buchen" onsubmit="buchen(event,${i})">${[1,2,3].map(zeile).join("")}<button>Buchen</button></form><div class="info" role="status">${i === pos ? esc(hinweis) : ""}</div>`;
-  return `<div class="kopf"><div class="wappen">${esc(kuerzel)}</div><div><h2>${esc(p.name)}</h2>Karte ${i} von ${spieler.length}</div></div>
+  return `<div class="kopf">${wappen(p, kuerzel, darf)}<div><h2>${esc(p.name)}</h2>Karte ${i} von ${spieler.length}</div></div>
     <div class="saldo"><span>Kontostand</span><span class="gross ${farbe(p.saldo)}">${euro(p.saldo)}</span></div>${formular}${ich?.role === "admin" ? `<div class="info"><button onclick="neuerCode(this,${i})">Registrierungscode erzeugen</button></div>` : ""}
-    <ul class="liste">${zeilen || "<li>Noch keine Buchungen.</li>"}<li><span>Anfangssaldo</span><b>${euro(p.start)}</b></li></ul>`;
+    <ul class="liste">${zeilen || "<li>Noch keine Buchungen.</li>"}<li><span>${alte.length ? "Saldo vom " + grenze.toLocaleDateString("de-DE") : "Anfangssaldo"}</span><b>${euro(uebertrag)}</b></li></ul>`;
 }
 
 function zeige(ziel) {
@@ -342,51 +354,111 @@ function kommende() {
 }
 const tag = t => new Date(t.Datum).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
 const zusagenFuer = t => (daten.spielanmeldungen || []).filter(a => a.TerminID === t.TerminID);
+const STATUS = [["Dabei","j"],["Vielleicht","v"],["Nicht dabei","n"]];
+let alleZeigen = false, warteschlange = Promise.resolve();
+function terminKarte(t, privat) {
+  const meine = zusagenFuer(t), mein = meine.find(a => a.SpielerID === ich?.id)?.Status;
+  const anzahl = privat ? meine.filter(a => a.Status === "Dabei").length : Number(t.angemeldet);
+  const wahl = !privat || ich?.role !== "player" ? "" : `<div class="wahl">${STATUS.map(([st,k]) => `<button class="${mein === st ? "aktiv " + k : ""}" aria-pressed="${mein === st}" data-id="${esc(t.TerminID)}" onclick="setzen([this.dataset.id],'${st}')">${st}</button>`).join("")}</div>`;
+  const aendern = privat && ich?.role === "admin" ? `<button class="klein" data-id="${esc(t.TerminID)}" onclick="bearbeiten(this.dataset.id)">Ändern</button>` : "";
+  return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p>${t.Zusatz ? `<p class="pre">${esc(t.Zusatz)}</p>` : ""}<p>${anzahl} angemeldet</p>${wahl}${aendern}</div>`;
+}
+function liste(privat) {
+  const alle = kommende();
+  const sammel = alleZeigen && privat && ich?.role === "player" && alle.length ? `<p>Für alle Termine:</p><div class="wahl">${[["Anmelden","Dabei"],["Vielleicht","Vielleicht"],["Abmelden","Nicht dabei"]].map(([text,st]) => `<button onclick="setzen(kommende().map(t => t.TerminID),'${st}')">${text}</button>`).join("")}</div>` : "";
+  const schalter = alle.length > 3 ? `<button class="klein" onclick="umschalten()">${alleZeigen ? "Schließen" : `Alle ${alle.length} Termine anzeigen`}</button>` : "";
+  return sammel + ((alleZeigen ? alle : alle.slice(0,3)).map(t => terminKarte(t, privat)).join("") || "<p>Noch keine Termine eingetragen.</p>") + schalter;
+}
+function umschalten() {
+  alleZeigen = !alleZeigen;
+  if ($("start").classList.contains("hidden")) termine(); else $("offen").innerHTML = liste(false);
+}
 function termine() {
-  const alle = kommende(), spiel = alle.find(t => t.Typ === "Spiel");
-  const liste = alle.slice(0,6).map(t => {
-    const meine = zusagenFuer(t), mein = meine.find(a => a.SpielerID === ich?.id)?.Status;
-    const knoepfchen = ich?.role !== "player" ? "" : `<div class="wahl">${["Dabei","Vielleicht","Nicht dabei"].map(st => `<button class="${mein === st ? "aktiv" : ""}" aria-pressed="${mein === st}" data-id="${esc(t.TerminID)}" onclick="zusagen(this,'${st}')">${st}</button>`).join("")}</div>`;
-    return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p><p>${meine.filter(a => a.Status === "Dabei").length} angemeldet</p>${knoepfchen}</div>`;
-  }).join("") || "<p>Noch keine Termine eingetragen.</p>";
+  const spiel = kommende().find(t => t.Typ === "Spiel");
   let spielfeld = "";
   if (spiel) {
     const namen = zusagenFuer(spiel).filter(a => a.Status === "Dabei").map(a => spieler.find(p => p.id === a.SpielerID)?.name).filter(Boolean);
     spielfeld = `<div class="box"><h2>Nächstes Spiel</h2><p><b>${tag(spiel)} ${esc(spiel.Uhrzeit)}</b> ${esc(spiel.Information)}</p><p>Dabei: ${esc(namen.join(", ")) || "noch niemand"}</p></div>`;
   }
-  const neu = ich?.role === "admin" ? `<details class="box"><summary>Termin eintragen</summary>
-    <form onsubmit="neuerTermin(event)">
+  const neu = ich?.role === "admin" ? `<details class="box" id="terminBox"><summary>Termin eintragen</summary>
+    <form id="terminForm" onsubmit="neuerTermin(event)">
+      <input type="hidden" name="terminId">
       <select class="feld" name="typ"><option>Training</option><option>Sauna</option><option>Essen</option><option>Spiel</option></select>
       <input name="datum" type="date" required aria-label="Datum">
       <input name="uhrzeit" type="time" required aria-label="Uhrzeit">
       <input name="ort" placeholder="Ort">
       <input name="information" placeholder="Information, z. B. Gegner">
+      <textarea name="zusatz" rows="3" maxlength="500" placeholder="Zusätzliche Infos (optional)"></textarea>
       <button>Termin speichern</button><div class="meldung"></div>
     </form></details>` : "";
-  $("termine").innerHTML = `<div class="box"><h2>Nächste Termine</h2>${liste}
+  $("termine").innerHTML = `<div class="box"><h2>Nächste Termine</h2>${liste(true)}
     <p><a href="${API_URL.replace("https:","webcal:")}?feed=kalender">Kalender abonnieren</a></p>
     <details><summary>Google Kalender?</summary><p>Diese Adresse unter „Per URL“ hinzufügen:</p><input readonly value="${API_URL}?feed=kalender" onfocus="this.select()"></details></div>${spielfeld}${neu}`;
 }
-async function zusagen(knopf, status) {
-  const terminId = knopf.dataset.id;
-  if (demo) {
-    demo.spielanmeldungen = demo.spielanmeldungen.filter(a => a.TerminID !== terminId || a.SpielerID !== ich.id);
-    demo.spielanmeldungen.push({TerminID:terminId, SpielerID:ich.id, Status:status});
-    return termine();
-  }
+function bearbeiten(id) {
+  const t = daten.termine.find(x => String(x.TerminID) === id), f = $("terminForm");
+  f.terminId.value = id;
+  f.typ.value = t.Typ;
+  f.datum.value = new Date(t.Datum).toLocaleDateString("sv-SE");
+  f.uhrzeit.value = (String(t.Uhrzeit).match(/^\d{2}:\d{2}/) || [""])[0];
+  f.ort.value = t.Ort || "";
+  f.information.value = t.Information || "";
+  f.zusatz.value = t.Zusatz || "";
+  $("terminBox").open = true;
+  $("terminBox").querySelector("summary").textContent = "Termin ändern";
+  $("terminBox").scrollIntoView({behavior:"smooth"});
+}
+// Sofort anzeigen, danach im Hintergrund speichern.
+function setzen(ids, status) {
+  const vorher = daten.spielanmeldungen || [];
+  daten.spielanmeldungen = [...vorher.filter(a => a.SpielerID !== ich.id || !ids.includes(a.TerminID)),
+    ...ids.map(id => ({TerminID:id, SpielerID:ich.id, Status:status}))];
+  if (demo) demo.spielanmeldungen = daten.spielanmeldungen;
+  termine();
+  if (demo) return;
   const token = speicher.get("ah_token");
+  warteschlange = warteschlange.then(() => api("rsvpAll", {token, terminIds:ids, status})).catch(async fehler => {
+    alert("Nicht gespeichert: " + fehler.message);
+    await laden(token).catch(() => {});
+  });
+}
+async function infoSpeichern(knopf) {
   knopf.disabled = true;
-  try { await api("rsvp", {token, terminId, status}); await laden(token); }
-  catch (fehler) { alert("Anmeldung nicht bestätigt: " + fehler.message); knopf.disabled = false; }
+  const text = $("neuText").value;
+  try {
+    if (demo) demo.information = text; else await api("setInformation", {token:speicher.get("ah_token"), text});
+    $("aktuell").textContent = text;
+    knopf.textContent = "Gespeichert";
+  } catch (fehler) { knopf.textContent = "Fehlgeschlagen: " + fehler.message; }
+  knopf.disabled = false;
+}
+function wappen(p, kuerzel, darf) {
+  const bild = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p.bild || "") ? `<img src="${p.bild}" alt="Profilbild">` : esc(kuerzel);
+  return darf ? `<label class="wappen" title="Profilbild ändern">${bild}<input type="file" accept="image/*" hidden onchange="bildSpeichern(this)"></label>` : `<div class="wappen">${bild}</div>`;
+}
+async function bildSpeichern(feld) {
+  const p = spieler[pos-1], datei = feld.files[0];
+  if (!datei) return;
+  try {
+    const img = await createImageBitmap(datei), seite = Math.min(img.width, img.height);
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    c.getContext("2d").drawImage(img, (img.width-seite)/2, (img.height-seite)/2, seite, seite, 0, 0, 128, 128);
+    const bild = c.toDataURL("image/jpeg", 0.75);
+    if (!demo) await api("setPhoto", {token:speicher.get("ah_token"), spielerId:p.id, bild});
+    else demo.spieler.find(x => x.id === p.id).bild = bild;
+    p.bild = bild;
+    $("seite").innerHTML = inhalt(pos);
+  } catch (fehler) { alert("Bild nicht gespeichert: " + fehler.message); }
 }
 async function neuerTermin(ev) {
   ev.preventDefault();
   const form = ev.target, d = Object.fromEntries(new FormData(form)), knopf = form.querySelector("button");
   const token = speicher.get("ah_token");
+  const aktion = d.terminId ? "updateAppointment" : "createAppointment";
   // Mit "Uhr" bleibt die Zeit in der Tabelle ein Text.
   d.uhrzeit += " Uhr";
   knopf.disabled = true;
-  try { await api("createAppointment", {token, ...d}); await laden(token); }
+  try { await api(aktion, {token, ...d}); await laden(token); }
   catch (fehler) { form.querySelector(".meldung").textContent = fehler.message; knopf.disabled = false; }
 }
 function knoepfe() {
@@ -432,7 +504,8 @@ async function oeffentlich() {
   try {
     const d = await api("publicData");
     daten = {...daten, ...d};
-    $("offen").innerHTML = kommende().slice(0,6).map(t => `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p><p>${Number(t.angemeldet)} angemeldet</p></div>`).join("") || "<p>Noch keine Termine eingetragen.</p>";
+    $("offen").innerHTML = liste(false);
+    if (d.information) $("offenInfo").textContent = d.information;
   } catch { $("offen").innerHTML = "<p>Termine sind gerade erst nach der Anmeldung sichtbar.</p>"; }
 }
 oeffentlich();
