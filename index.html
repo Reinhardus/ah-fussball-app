@@ -9,7 +9,7 @@
 :root{--blau:#1450b4;--nacht:#07142e;--schwarz:#05070c;--weiss:#fff;--kreide:#eef2fa;--grau:#66718a;--plus:#137a3d;--minus:#c22a2a}
 *{box-sizing:border-box}
 body{margin:0;font-family:Barlow,Arial,sans-serif;background:var(--nacht);color:var(--schwarz);min-height:100vh}
-header{text-align:center;color:var(--weiss);padding:22px 16px 18px;background:repeating-linear-gradient(90deg,var(--schwarz) 0 48px,var(--blau) 48px 96px)}
+header{text-align:center;color:var(--weiss);padding:22px 16px 18px;background:repeating-linear-gradient(90deg,var(--schwarz) 0 24px,#137a3d 24px 48px) right/33.34% 100% no-repeat,repeating-linear-gradient(90deg,var(--schwarz) 0 24px,var(--blau) 24px 48px) left/66.67% 100% no-repeat,var(--schwarz)}
 h1,h2,.gross{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1}
 h1{font-size:clamp(28px,8.5vw,40px);text-shadow:0 2px 8px #000}
 header p{margin:4px 0 0;text-shadow:0 1px 4px #000}
@@ -215,9 +215,10 @@ function aufbauen(data) {
 function inhalt(i) {
   if (i === 0) {
     const summe = spieler.reduce((s,p) => s + p.saldo, 0);
+    const offen = spieler.reduce((s,p) => s + p.buchungen.filter(b => b.Status === "Vorbehalt").reduce((t,b) => t + VORZEICHEN * Number(b.Betrag || 0), 0), 0);
     return `<div class="kopf"><div class="wappen">€</div><h2 class="kasse">Mannschaftskasse</h2></div>
       <div class="saldo"><span>Summe aller Salden</span><span class="gross ${farbe(summe)}">${euro(summe)}</span></div>
-      <div class="info">Zum Buchen eine Spielerkarte antippen.</div>
+      ${offen ? `<div class="info">${euro(offen)} Gutschriften warten auf Freigabe und zählen noch nicht.</div>` : ""}<div class="info">Zum Buchen eine Spielerkarte antippen.</div>
       <ul class="liste">${spieler.map((p,n) => `<li><button onclick="zeige(${n+1})"><span>${esc(p.name)}</span><b class="${farbe(p.saldo)}">${euro(p.saldo)}</b></button></li>`).join("")}</ul>`;
   }
   const p = spieler[i-1];
@@ -264,7 +265,7 @@ function zeige(ziel) {
   knoepfe();
   const bilder = [{transform:"rotateY(0deg)"},{transform:"rotateY(-110deg)"}];
   const lauf = blatt.animate(vor ? bilder : bilder.reverse(), {duration:550, easing:"ease-in-out", fill:"forwards"});
-  lauf.onfinish = () => { if (!vor) $("seite").innerHTML = neu; blatt.remove(); };
+  lauf.onfinish = () => { if (!vor && blatt.isConnected) $("seite").innerHTML = neu; blatt.remove(); };
 }
 
 function wahl(select) {
@@ -355,13 +356,14 @@ function kommende() {
 const tag = t => new Date(t.Datum).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
 const zusagenFuer = t => (daten.spielanmeldungen || []).filter(a => a.TerminID === t.TerminID);
 const STATUS = [["Dabei","j"],["Vielleicht","v"],["Nicht dabei","n"]];
+const laufend = new Map();
 let alleZeigen = false, warteschlange = Promise.resolve();
 function terminKarte(t, privat) {
   const meine = zusagenFuer(t), mein = meine.find(a => a.SpielerID === ich?.id)?.Status;
   const anzahl = privat ? meine.filter(a => a.Status === "Dabei").length : Number(t.angemeldet);
   const wahl = !privat || ich?.role !== "player" ? "" : `<div class="wahl">${STATUS.map(([st,k]) => `<button class="${mein === st ? "aktiv " + k : ""}" aria-pressed="${mein === st}" data-id="${esc(t.TerminID)}" onclick="setzen([this.dataset.id],'${st}')">${st}</button>`).join("")}</div>`;
-  const aendern = privat && ich?.role === "admin" ? `<button class="klein" data-id="${esc(t.TerminID)}" onclick="bearbeiten(this.dataset.id)">Ändern</button>` : "";
-  return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p>${t.Zusatz ? `<p class="pre">${esc(t.Zusatz)}</p>` : ""}<p>${anzahl} angemeldet</p>${wahl}${aendern}</div>`;
+  const aendern = privat && ich?.role === "admin" ? `<button class="klein" data-id="${esc(t.TerminID)}" onclick="bearbeiten(this.dataset.id)">Ändern</button> <button class="klein" data-id="${esc(t.TerminID)}" onclick="terminLoeschen(this)">Löschen</button>` : "";
+  return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p>${t.Zusatz ? `<p class="pre">${esc(t.Zusatz)}</p>` : ""}<p>${anzahl} angemeldet</p>${wahl}${privat && laufend.has(String(t.TerminID)) ? '<p role="status"><b>Wird gebucht … bitte noch nicht schließen.</b></p>' : ""}${aendern}</div>`;
 }
 function liste(privat) {
   const alle = kommende();
@@ -413,14 +415,39 @@ function setzen(ids, status) {
   const vorher = daten.spielanmeldungen || [];
   daten.spielanmeldungen = [...vorher.filter(a => a.SpielerID !== ich.id || !ids.includes(a.TerminID)),
     ...ids.map(id => ({TerminID:id, SpielerID:ich.id, Status:status}))];
-  if (demo) demo.spielanmeldungen = daten.spielanmeldungen;
-  termine();
-  if (demo) return;
-  const token = speicher.get("ah_token");
-  warteschlange = warteschlange.then(() => api("rsvpAll", {token, terminIds:ids, status})).catch(async fehler => {
-    alert("Nicht gespeichert: " + fehler.message);
-    await laden(token).catch(() => {});
+  if (demo) { demo.spielanmeldungen = daten.spielanmeldungen; return termine(); }
+  const zaehle = n => ids.forEach(id => {
+    const k = String(id), neu = (laufend.get(k) || 0) + n;
+    neu > 0 ? laufend.set(k, neu) : laufend.delete(k);
   });
+  zaehle(1);
+  termine();
+  const token = speicher.get("ah_token");
+  warteschlange = warteschlange.then(async () => {
+    try { await api("rsvpAll", {token, terminIds:ids, status}); zaehle(-1); termine(); }
+    catch (fehler) {
+      zaehle(-1);
+      alert("Nicht gespeichert: " + fehler.message);
+      await laden(token).catch(() => {});
+    }
+  });
+}
+window.addEventListener("beforeunload", e => { if (laufend.size) e.preventDefault(); });
+async function terminLoeschen(knopf) {
+  if (!knopf.dataset.sicher) {
+    knopf.dataset.sicher = "1";
+    knopf.textContent = "Wirklich löschen?";
+    setTimeout(() => { delete knopf.dataset.sicher; knopf.textContent = "Löschen"; }, 3000);
+    return;
+  }
+  const id = knopf.dataset.id, token = speicher.get("ah_token");
+  knopf.disabled = true;
+  try {
+    if (!demo) await api("deleteAppointment", {token, terminId:id});
+    daten.termine = daten.termine.filter(t => String(t.TerminID) !== id);
+    if (demo) demo.termine = daten.termine;
+    termine();
+  } catch (fehler) { alert("Nicht gelöscht: " + fehler.message); knopf.disabled = false; }
 }
 async function infoSpeichern(knopf) {
   knopf.disabled = true;
