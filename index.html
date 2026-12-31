@@ -84,6 +84,8 @@ td+td{white-space:nowrap;width:1%;padding-left:10px;overflow-wrap:normal}
 #aktuell,.pre{white-space:pre-line}textarea{width:100%;font:inherit;padding:10px;border-radius:8px;border:1px solid #b9c3d8;margin-top:8px}
 .box button.klein{width:auto;padding:6px 10px;font-size:13px;margin:4px 0}
 .wappen img{width:100%;height:100%;object-fit:cover}label.wappen{cursor:pointer;position:relative}
+.komm{display:flex;gap:6px;margin-top:6px}.komm input{margin:0;flex:1;min-width:0;padding:9px}.box .komm button{width:auto;margin:0;padding:9px 12px}
+.details{background:var(--kreide);border-radius:8px;padding:6px 10px}
 </style>
 </head>
 <body>
@@ -356,14 +358,40 @@ function kommende() {
 const tag = t => new Date(t.Datum).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
 const zusagenFuer = t => (daten.spielanmeldungen || []).filter(a => a.TerminID === t.TerminID);
 const STATUS = [["Dabei","j"],["Vielleicht","v"],["Nicht dabei","n"]];
-const laufend = new Map();
+const laufend = new Map(), offeneDetails = new Set(), entwurf = new Map();
 let alleZeigen = false, warteschlange = Promise.resolve();
 function terminKarte(t, privat) {
-  const meine = zusagenFuer(t), mein = meine.find(a => a.SpielerID === ich?.id)?.Status;
+  const meine = zusagenFuer(t), eigene = meine.find(a => a.SpielerID === ich?.id), mein = eigene?.Status;
+  const id = String(t.TerminID), auf = privat && offeneDetails.has(id);
   const anzahl = privat ? meine.filter(a => a.Status === "Dabei").length : Number(t.angemeldet);
   const wahl = !privat || ich?.role !== "player" ? "" : `<div class="wahl">${STATUS.map(([st,k]) => `<button class="${mein === st ? "aktiv " + k : ""}" aria-pressed="${mein === st}" data-id="${esc(t.TerminID)}" onclick="setzen([this.dataset.id],'${st}')">${st}</button>`).join("")}</div>`;
   const aendern = privat && ich?.role === "admin" ? `<button class="klein" data-id="${esc(t.TerminID)}" onclick="bearbeiten(this.dataset.id)">Ändern</button> <button class="klein" data-id="${esc(t.TerminID)}" onclick="terminLoeschen(this)">Löschen</button>` : "";
-  return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p>${t.Zusatz ? `<p class="pre">${esc(t.Zusatz)}</p>` : ""}<p>${anzahl} angemeldet</p>${wahl}${privat && laufend.has(String(t.TerminID)) ? '<p role="status"><b>Wird gebucht … bitte noch nicht schließen.</b></p>' : ""}${aendern}</div>`;
+  return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p>${t.Zusatz ? `<p class="pre">${esc(t.Zusatz)}</p>` : ""}<p>${privat ? `<button class="klein" data-id="${esc(id)}" aria-expanded="${auf}" onclick="wer(this.dataset.id)">${anzahl} angemeldet – wer? ${auf ? "▲" : "▼"}</button>` : `${anzahl} angemeldet`}</p>${auf ? namensliste(meine) : ""}${wahl}${wahl && eigene ? kommentarFeld(id, eigene) : ""}${privat && laufend.has(String(t.TerminID)) ? '<p role="status"><b>Wird gebucht … bitte noch nicht schließen.</b></p>' : ""}${aendern}</div>`;
+}
+function wer(id) {
+  offeneDetails.has(id) ? offeneDetails.delete(id) : offeneDetails.add(id);
+  termine();
+}
+function namensliste(meine) {
+  return `<div class="details">${[["Dabei","Dabei"],["Vielleicht","Vielleicht"],["Nicht dabei","Abgemeldet"]].map(([st,titel]) => {
+    const zeilen = meine.filter(a => a.Status === st).map(a => {
+      const name = spieler.find(p => p.id === a.SpielerID)?.name;
+      return name ? `<br>${esc(name)}${a.Kommentar ? ` – <i>${esc(a.Kommentar)}</i>` : ""}` : "";
+    }).filter(Boolean);
+    return `<p><b>${titel} (${zeilen.length})</b>${zeilen.join("")}</p>`;
+  }).join("")}</div>`;
+}
+function kommentarFeld(id, a) {
+  return `<form class="komm" onsubmit="kommentieren(event)" data-id="${esc(id)}">
+    <input name="k" data-k="${esc(id)}" maxlength="30" value="${esc(entwurf.get(id) ?? a.Kommentar ?? "")}" placeholder="Kommentar (optional)" aria-label="Kommentar" oninput="entwurf.set(this.dataset.k,this.value)">
+    <button>Speichern</button></form>`;
+}
+function kommentieren(ev) {
+  ev.preventDefault();
+  const id = ev.target.dataset.id, text = ev.target.k.value.trim();
+  const mein = daten.spielanmeldungen.find(a => String(a.TerminID) === id && a.SpielerID === ich.id);
+  entwurf.delete(id);
+  setzen([mein.TerminID], mein.Status, text);
 }
 function liste(privat) {
   const alle = kommende();
@@ -376,6 +404,7 @@ function umschalten() {
   if ($("start").classList.contains("hidden")) termine(); else $("offen").innerHTML = liste(false);
 }
 function termine() {
+  const aktiv = document.activeElement?.dataset?.k, stelle = aktiv ? document.activeElement.selectionStart : 0;
   const spiel = kommende().find(t => t.Typ === "Spiel");
   let spielfeld = "";
   if (spiel) {
@@ -396,6 +425,8 @@ function termine() {
   $("termine").innerHTML = `<div class="box"><h2>Nächste Termine</h2>${liste(true)}
     <p><a href="${API_URL.replace("https:","webcal:")}?feed=kalender">Kalender abonnieren</a></p>
     <details><summary>Google Kalender?</summary><p>Diese Adresse unter „Per URL“ hinzufügen:</p><input readonly value="${API_URL}?feed=kalender" onfocus="this.select()"></details></div>${spielfeld}${neu}`;
+  const feld = aktiv && [...$("termine").querySelectorAll("[data-k]")].find(e => e.dataset.k === aktiv);
+  if (feld) { feld.focus({preventScroll:true}); feld.setSelectionRange(stelle, stelle); }
 }
 function bearbeiten(id) {
   const t = daten.termine.find(x => String(x.TerminID) === id), f = $("terminForm");
@@ -411,10 +442,13 @@ function bearbeiten(id) {
   $("terminBox").scrollIntoView({behavior:"smooth"});
 }
 // Sofort anzeigen, danach im Hintergrund speichern.
-function setzen(ids, status) {
+function setzen(ids, status, kommentar) {
   const vorher = daten.spielanmeldungen || [];
   daten.spielanmeldungen = [...vorher.filter(a => a.SpielerID !== ich.id || !ids.includes(a.TerminID)),
-    ...ids.map(id => ({TerminID:id, SpielerID:ich.id, Status:status}))];
+    ...ids.map(id => {
+      const alt = vorher.find(a => a.SpielerID === ich.id && a.TerminID === id);
+      return {TerminID:id, SpielerID:ich.id, Status:status, Kommentar:kommentar ?? (alt?.Status === status ? alt.Kommentar : "")};
+    })];
   if (demo) { demo.spielanmeldungen = daten.spielanmeldungen; return termine(); }
   const zaehle = n => ids.forEach(id => {
     const k = String(id), neu = (laufend.get(k) || 0) + n;
@@ -424,7 +458,7 @@ function setzen(ids, status) {
   termine();
   const token = speicher.get("ah_token");
   warteschlange = warteschlange.then(async () => {
-    try { await api("rsvpAll", {token, terminIds:ids, status}); zaehle(-1); termine(); }
+    try { await api("rsvpAll", {token, terminIds:ids, status, kommentar}); zaehle(-1); termine(); }
     catch (fehler) {
       zaehle(-1);
       alert("Nicht gespeichert: " + fehler.message);
