@@ -3,247 +3,441 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AH Bammental</title>
+<title>Lebenserfahrene Fussballspielende</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700;800&display=swap" rel="stylesheet">
 <style>
+:root{--blau:#1450b4;--nacht:#07142e;--schwarz:#05070c;--weiss:#fff;--kreide:#eef2fa;--grau:#66718a;--plus:#137a3d;--minus:#c22a2a}
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial,sans-serif;background:#eef1f5;color:#172033}
-header{background:#102b50;color:white;padding:25px 20px;text-align:center}
-header h1{margin:0;font-size:25px}
-header p{margin:7px 0 0;color:#cbd8e8}
-main{max-width:440px;margin:35px auto;padding:0 16px}
-.card{background:white;border-radius:12px;padding:24px;margin-bottom:16px;box-shadow:0 3px 14px #0000000c}
-h2{font-size:19px;margin:0 0 18px}
-input{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd3dd;border-radius:7px;font-size:16px}
-button{width:100%;padding:14px;background:#102b50;color:white;border:0;border-radius:7px;font-size:16px;font-weight:bold;cursor:pointer}
-button:hover{background:#1b477b}
-.secondary{background:#64748b;margin-top:8px}
-.message{margin-top:12px;font-size:14px;line-height:1.5}
-.error{color:#b42318}
-.success{color:#18743a}
-.hidden{display:none}
-footer{text-align:center;color:#718096;font-size:12px;padding:20px}
-main{max-width:760px;margin:35px auto;padding:0 16px}
-.player-grid {
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  max-height:65vh;
-  overflow-y:auto;
-  padding-right:4px;
+body{margin:0;font-family:Barlow,Arial,sans-serif;background:var(--nacht);color:var(--schwarz);min-height:100vh}
+header{text-align:center;color:var(--weiss);padding:22px 16px 18px;background:repeating-linear-gradient(90deg,var(--schwarz) 0 48px,var(--blau) 48px 96px)}
+h1,h2,.gross{font-family:"Barlow Condensed","Arial Narrow",sans-serif;margin:0;line-height:1}
+h1{font-size:clamp(28px,8.5vw,40px);text-shadow:0 2px 8px #000}
+header p{margin:4px 0 0;text-shadow:0 1px 4px #000}
+main{max-width:420px;margin:0 auto;padding:20px 16px 32px}
+.hidden{display:none!important}
+.box{background:var(--weiss);border-radius:14px;padding:20px;margin-bottom:14px}
+.box h2,summary{font:800 24px "Barlow Condensed","Arial Narrow",sans-serif}
+summary{cursor:pointer}
+input,button{font:inherit;font-size:16px;border-radius:8px;padding:12px}
+input{width:100%;border:1px solid #b9c3d8;margin-top:10px;background:var(--weiss)}
+button{border:0;background:var(--blau);color:var(--weiss);font-weight:600;cursor:pointer}
+.box button{width:100%;margin-top:10px}
+button:disabled{opacity:.35;cursor:default}
+:focus-visible{outline:3px solid #7fb0ff;outline-offset:2px}
+.meldung{color:var(--minus);min-height:1em;margin-top:8px}
+.still{background:transparent;border:1px solid #6d83b5;color:var(--weiss)}
+#suche{margin:0 0 14px}
+/* Kartenstapel */
+.buch{position:relative;height:min(68vh,540px);min-height:430px;perspective:1600px;margin-right:12px;touch-action:pan-y}
+.buch::before,.buch::after{content:"";position:absolute;inset:0;border-radius:16px;background:#c9d4ea;transform:translate(6px,6px)}
+.buch::after{transform:translate(12px,12px);background:#8fa2cb}
+.seite{position:absolute;inset:0;z-index:1;border-radius:16px;background:var(--kreide);overflow:hidden;display:flex;flex-direction:column}
+.blatt{z-index:2;transform-origin:left center;backface-visibility:hidden;box-shadow:8px 0 24px #0007}
+.kopf{background:var(--schwarz);color:var(--weiss);padding:18px;display:flex;gap:14px;align-items:center;border-bottom:8px solid var(--blau)}
+.wappen{width:64px;height:74px;flex:none;display:grid;place-items:center;background:var(--blau);clip-path:polygon(0 0,100% 0,100% 68%,50% 100%,0 68%);font:800 28px "Barlow Condensed",sans-serif}
+.kopf h2{font-size:30px;overflow-wrap:anywhere}
+.saldo{padding:14px 18px;display:flex;justify-content:space-between;align-items:baseline;background:var(--weiss)}
+.gross{font-size:38px;font-weight:800}
+.plus{color:var(--plus)}.minus{color:var(--minus)}
+.liste{flex:1;overflow-y:auto;list-style:none;margin:0;padding:0 18px}
+.liste li{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #d5ddee}
+.liste small{display:block;color:var(--grau)}
+.liste button{width:100%;text-align:left;background:none;color:inherit;padding:0;display:flex;justify-content:space-between}
+.buchen{display:flex;gap:6px;padding:10px 18px;background:var(--weiss);border-top:1px solid #d5ddee}
+.buchen select,.buchen input{margin:0;min-width:0;padding:10px}.buchen select{flex:1;font:inherit;border:1px solid #b9c3d8;border-radius:8px}.buchen input{width:64px}
+.info{padding:0 18px 8px;background:var(--weiss);min-height:1.4em;font-size:14px}
+.liste li span:first-child{flex:1}.liste li b{white-space:nowrap}
+.liste button.loeschen{width:auto;flex:none;align-self:center;padding:5px 9px;font-size:13px;border:1px solid var(--minus);color:var(--minus)}
+.info button{width:100%;margin-top:8px;padding:8px}.info{user-select:text}
+.box p{margin:6px 0}.wahl{display:flex;gap:6px}.box .wahl button{padding:10px 4px;background:var(--kreide);color:var(--schwarz)}.box .wahl button.aktiv{background:var(--blau);color:var(--weiss)}
+select.feld{width:100%;font:inherit;padding:12px;border-radius:8px;margin-top:10px}
+main.breit{max-width:1060px}
+.raster{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+@media(max-width:760px){.raster{grid-template-columns:1fr}main.breit{max-width:460px}}
+.buch{height:680px!important;min-height:0!important}
+.buchen{flex-direction:column}.zeile{display:flex;gap:6px}
+.termin{border-top:1px solid #d5ddee;padding:10px 0}
+table{width:100%;border-collapse:collapse}td{padding:8px 0;border-bottom:1px solid #d5ddee}td+td{text-align:right}
+.frei{display:flex;flex-wrap:wrap;gap:6px}.frei input{width:100%!important}.vorbehalt{opacity:.65}
+.nav{display:flex;justify-content:space-between;align-items:center;color:var(--weiss);margin:26px 0 12px;gap:8px}
+@media(prefers-reduced-motion:reduce){.blatt{display:none}}
+html,body{overflow-x:hidden}
+.raster{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.raster>*{min-width:0}
+input,select,button{max-width:100%}.wahl button{flex:1;min-width:0}p,td,.liste span{overflow-wrap:anywhere}
+.zeile input{flex:none}
+.box .box summary,#termine .box details summary{font:inherit}#termine > details.box > summary{font:800 24px "Barlow Condensed","Arial Narrow",sans-serif}
+.sprung{display:none}
+.adminklein{margin-top:28px;text-align:right;color:#8fa2cb;font-size:13px}.adminklein summary{font:inherit}
+.adminklein form{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}.adminklein input{width:150px;padding:8px}.adminklein button{padding:8px 12px}
+@media(max-width:760px){
+  header{padding:14px 10px}main{padding:10px 10px 28px}
+  .raster{grid-template-columns:minmax(0,1fr)}
+  .box{padding:14px;margin-bottom:10px}
+  .buch{height:auto!important;margin-right:12px}#seite{position:relative;min-height:420px}
+  .liste{max-height:320px}.kopf,.saldo,.buchen,.liste,.info{padding-left:12px;padding-right:12px}
+  .sprung{display:flex;gap:4px;position:sticky;top:0;z-index:5;background:var(--nacht);padding:8px 0}
+  .sprung a{flex:1;text-align:center;color:#fff;border:1px solid #6d83b5;border-radius:8px;padding:9px 2px;text-decoration:none;font-size:14px}
 }
-.player-card {
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:13px;
-  background:#f7f9fc;
-  border:1px solid #e1e7ef;
-  border-radius:10px;
-}
-
-.avatar {
-  width:42px;
-  height:42px;
-  flex-shrink:0;
-  border-radius:50%;
-  background:#102b50;
-  color:white;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-weight:bold;
-}
-.player-info { flex:1; min-width:0; }
-.player-id { font-size:11px; color:#718096; }
-.player-name { font-weight:bold; font-size:14px; }
-.player-balance { font-size:16px; font-weight:bold; }
-.positive { color:#16803c; }
-.negative { color:#c62828; }
-.zero { color:#64748b; }
-.total-box{background:#102b50;color:white;padding:18px;border-radius:10px;margin-bottom:16px;display:flex;justify-content:space-between;gap:10px}
-.total-box strong{font-size:19px}
-@media(max-width:480px){.player-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-
 <header>
-  <h1>AH Bammental</h1>
-  <p>Lebenserfahrene Fußballspielende</p>
+  <h1>Lebenserfahrene Fussballspielende</h1>
 </header>
-
-<section class="card hidden" id="dashboard">
-  <h2>Kassenübersicht</h2>
-  <div class="total-box">
-    <span>Gesamter Kassenstand</span>
-    <strong id="totalBalance">0,00 €</strong>
-  </div>
-  <input id="playerSearch" placeholder="Spieler suchen ..." oninput="renderPlayerCards()">
-  <div id="playerBalances" class="player-grid"></div>
-  <button class="secondary" onclick="logout()">Abmelden</button>
-</section>
-
 <main>
+  <div id="start">
+    <div class="box"><h2>Nächste Termine</h2><div id="offen"><p>Wird geladen …</p></div></div>
+    <form class="box" onsubmit="anmelden(event,'login')">
+      <h2>Spieler-Anmeldung</h2>
+      <input name="name" placeholder="Dein Name" autocomplete="username" required>
+      <input name="pin" type="password" inputmode="numeric" placeholder="Deine PIN" autocomplete="current-password" required>
+      <button>Anmelden</button><div class="meldung"></div>
+    </form>
+    <details class="box">
+      <summary>Zum ersten Mal hier?</summary>
+      <form onsubmit="anmelden(event,'register')">
+        <input name="code" placeholder="Persönlicher Registrierungscode" required>
+        <input name="pin" type="password" inputmode="numeric" placeholder="Neue PIN (6–12 Ziffern)" required>
+        <input name="pin2" type="password" inputmode="numeric" placeholder="PIN wiederholen" required>
+        <button>Registrieren</button><div class="meldung"></div>
+      </form>
+    </details>
+    <button class="still" onclick="beispiel()">Vorschau mit Beispieldaten</button>
+    <details class="adminklein">
+      <summary>Admin</summary>
+      <form onsubmit="anmelden(event,'adminLogin')">
+        <input name="pin" type="password" inputmode="numeric" placeholder="Admin-PIN" aria-label="Admin-PIN" required>
+        <button>Anmelden</button><div class="meldung"></div>
+      </form>
+    </details>
+  </div>
 
-  <section class="card" id="loginBox">
-    <h2>Spieler-Anmeldung</h2>
-    <input id="loginName" placeholder="Dein Name" autocomplete="username">
-    <input id="loginPin" type="password" placeholder="Deine PIN" inputmode="numeric" autocomplete="current-password">
-    <button onclick="login()">Anmelden</button>
-    <div id="loginMessage" class="message"></div>
-  </section>
-
-  <section class="card" id="registerBox">
-    <h2>Erstmalige Registrierung</h2>
-    <input id="registerCode" placeholder="Persönlicher Registrierungscode">
-    <input id="registerPin" type="password" placeholder="Neue PIN (6–12 Ziffern)" inputmode="numeric">
-    <input id="registerPinRepeat" type="password" placeholder="PIN wiederholen" inputmode="numeric">
-    <button onclick="register()">Registrieren</button>
-    <div id="registerMessage" class="message"></div>
-  </section>
-
-  <section class="card">
-    <h2>Administrator</h2>
-    <input id="adminPin" type="password" placeholder="Admin-PIN" inputmode="numeric">
-    <button onclick="adminLogin()">Admin-Anmeldung</button>
-    <div id="adminMessage" class="message"></div>
-  </section>
-
+  <div id="album" class="hidden">
+    <nav class="sprung"><a href="#termine">Termine</a><a href="#kasse">Kasse</a><a href="#infos">Infos</a><a href="#preisfeld">Preise</a></nav>
+    <div class="raster">
+      <div id="termine"></div>
+      <div id="kasse"><input id="suche" type="search" placeholder="Spieler suchen und aufschlagen" oninput="suchen(this.value)">
+    <div class="buch" id="buch"><div class="seite" id="seite"></div></div>
+    <div class="nav">
+      <button id="zurueck" onclick="zeige(pos-1)">Zurück</button>
+      <button class="still" onclick="zeige(0)">Übersicht</button>
+      <button id="weiter" onclick="zeige(pos+1)">Weiter</button>
+    </div>
+      </div>
+      <div class="box" id="infos"><h2>Aktuelle Informationen</h2><p id="aktuell"></p></div>
+      <div class="box" id="preisfeld"><h2>Preisliste</h2><table id="preise"></table></div>
+    </div>
+    <button class="still" style="width:100%" onclick="abmelden()">Abmelden</button>
+  </div>
 </main>
-
-<footer>FC Victoria Bammental 1910 e.V.</footer>
 
 <script>
 const API_URL = "https://script.google.com/macros/s/AKfycbz-aqxWOfGpDEOcf2GcDLdpQZk_tFQej-fRNrtUAv4IgMv8rwLRSt3wRypGVA2XmzpFPg/exec";
+const $ = id => document.getElementById(id);
+let spieler = [], pos = 0, leistungen = [], ich = null, hinweis = "", demo = null, daten = {};
+// -1: Eine Buchung (Bier, Sauna ...) verringert den Kontostand. 1: Sie erhöht ihn.
+const VORZEICHEN = -1;
+const FREI = ["Einzahlung","Sonstiges"];
+
+const speicher = {
+  get(k){ try { return localStorage.getItem(k); } catch { return null; } },
+  set(k,v){ try { localStorage.setItem(k,v); } catch {} },
+  del(k){ try { localStorage.removeItem(k); } catch {} }
+};
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const euro = n => n.toLocaleString("de-DE",{style:"currency",currency:"EUR"});
+const farbe = n => n > 0.004 ? "plus" : n < -0.004 ? "minus" : "";
 
 async function api(action, data = {}) {
-  const response = await fetch(API_URL, {
-    method: "POST",
-    headers: {
-      "Content-Type": "text/plain;charset=utf-8"
-    },
-    body: JSON.stringify({ action, ...data })
-  });
+  const r = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action, ...data})});
+  const e = await r.json();
+  if (!e.success) throw new Error(e.error || "Unbekannter Fehler");
+  return e.data;
+}
 
-  const result = await response.json();
-
-  if (!result.success) {
-    throw new Error(result.error || "Unbekannter Fehler");
+async function anmelden(ev, aktion) {
+  ev.preventDefault();
+  const form = ev.target, d = Object.fromEntries(new FormData(form));
+  const meldung = form.querySelector(".meldung"), knopf = form.querySelector("button");
+  meldung.textContent = "";
+  if (aktion === "register") {
+    if (d.pin !== d.pin2) return meldung.textContent = "Die PINs stimmen nicht überein.";
+    if (!/^\d{6,12}$/.test(d.pin)) return meldung.textContent = "Die PIN muss 6 bis 12 Ziffern haben.";
+    delete d.pin2;
   }
-
-  return result.data;
-}
-
-function showMessage(id, message, success = false) {
-  const element = document.getElementById(id);
-  element.textContent = message;
-  element.className = "message " + (success ? "success" : "error");
-}
-
-async function login() {
-  const name = document.getElementById("loginName").value.trim();
-  const pin = document.getElementById("loginPin").value;
-
+  knopf.disabled = true;
   try {
-    const result = await api("login", { name, pin });
-    saveSession(result);
-    showMessage("loginMessage", "Anmeldung erfolgreich.", true);
-  } catch (error) {
-    showMessage("loginMessage", error.message);
-  }
+    const e = await api(aktion, d);
+    speicher.set("ah_token", e.token);
+    speicher.set("ah_role", e.role);
+        await laden(e.token);
+    form.reset();
+  } catch (fehler) { meldung.textContent = fehler.message; }
+  knopf.disabled = false;
 }
 
-async function register() {
-  const code = document.getElementById("registerCode").value.trim();
-  const pin = document.getElementById("registerPin").value;
-  const repeat = document.getElementById("registerPinRepeat").value;
+async function laden(token) {
+  const data = await api("listData", {token});
+  if (!data || !Array.isArray(data.spieler)) throw new Error("Die Spielerdaten konnten nicht geladen werden.");
+  ich = await api("me", {token});
+  aufbauen(data);
+}
 
-  if (pin !== repeat) {
-    showMessage("registerMessage", "Die PINs stimmen nicht überein.");
+function aufbauen(data) {
+  spieler = data.spieler.map(p => {
+    const buchungen = (data.buchungen || []).filter(b => b.SpielerID === p.id && b.Status !== "Storniert");
+    const gueltig = buchungen.filter(b => b.Status !== "Vorbehalt");
+    const saldo = gueltig.reduce((s,b) => s + VORZEICHEN * Number(b.Betrag || 0), Number(p.anfangssaldo || 0));
+    return {id:p.id, name:p.name, start:Number(p.anfangssaldo || 0), buchungen:buchungen.reverse(), saldo};
+  }).sort((a,b) => a.name.localeCompare(b.name,"de"));
+  const preise = (data.leistungen || []).filter(l => !FREI.includes(l.Leistung));
+  leistungen = [...preise, ...FREI.map(n => ({Leistung:n}))];
+  daten = data;
+  $("start").classList.add("hidden");
+  $("album").classList.remove("hidden");
+  document.querySelector("main").classList.add("breit");
+  $("aktuell").textContent = data.information || "Einen guten Jahresstart an alle, Gesundheit und Glück für Euch und Eure Familien";
+  $("preise").innerHTML = preise.map(l => `<tr><td>${esc(l.Leistung)}</td><td>${euro(Number(l.Preis))}</td></tr>`).join("") || "<tr><td>Noch keine Preise eingetragen.</td></tr>";
+  pos = spieler.findIndex(p => p.id === ich?.id) + 1;
+  $("seite").innerHTML = inhalt(pos);
+  knoepfe();
+  termine();
+}
+
+function inhalt(i) {
+  if (i === 0) {
+    const summe = spieler.reduce((s,p) => s + p.saldo, 0);
+    return `<div class="kopf"><div class="wappen">€</div><h2>Mannschaftskasse</h2></div>
+      <div class="saldo"><span>Summe aller Salden</span><span class="gross ${farbe(summe)}">${euro(summe)}</span></div>
+      <div class="info">Zum Buchen eine Spielerkarte antippen.</div>
+      <ul class="liste">${spieler.map((p,n) => `<li><button onclick="zeige(${n+1})"><span>${esc(p.name)}</span><b class="${farbe(p.saldo)}">${euro(p.saldo)}</b></button></li>`).join("")}</ul>`;
+  }
+  const p = spieler[i-1];
+  const kuerzel = p.name.split(/\s+/).map(w => w[0]).slice(0,2).join("").toUpperCase();
+  const zeilen = p.buchungen.map(b => {
+    const d = new Date(b.Datum);
+    const datum = b.Datum && !isNaN(d) ? d.toLocaleDateString("de-DE") : "";
+    const offen = b.Status === "Vorbehalt", admin = ich?.role === "admin" && b.BuchungsID;
+    const titel = (b.Leistung || "Buchung") + (b.Verwendungszweck ? ": " + b.Verwendungszweck : "");
+    const betrag = VORZEICHEN * Number(b.Betrag || 0);
+    return `<li class="${offen ? "vorbehalt" : ""}"><span>${b.Menge ? esc(b.Menge) + " × " : ""}${esc(titel)}<small>${datum}${offen ? " · unter Vorbehalt" : ""}</small></span><b class="${farbe(betrag)}">${euro(betrag)}</b>${admin && offen ? `<button class="loeschen" data-id="${esc(b.BuchungsID)}" onclick="freigeben(this)">Freigeben</button>` : ""}${admin ? `<button class="loeschen" data-id="${esc(b.BuchungsID)}" onclick="loeschen(this)">Löschen</button>` : ""}</li>`;
+  }).join("");
+  const darf = ich && (ich.role === "admin" || ich.id === p.id);
+  const erste = (leistungen.find(l => l.Leistung === "Getränk") || leistungen[0])?.Leistung;
+  const option = (l,n) => `<option value="${esc(l.Leistung)}"${n === 1 && l.Leistung === erste ? " selected" : ""}>${esc(l.Leistung)}${FREI.includes(l.Leistung) ? "" : ` (${euro(Number(l.Preis))})`}</option>`;
+  const zeile = n => `<div class="zeile"><select name="leistung${n}" aria-label="Leistung ${n}" onchange="wahl(this)">${n > 1 ? '<option value="">– leer –</option>' : ""}${leistungen.map(l => option(l,n)).join("")}</select>
+      <input name="menge${n}" type="number" min="1" max="100" step="1" ${n === 1 ? 'value="1" required' : 'placeholder="1"'} aria-label="Menge ${n}"></div>
+      <div class="frei hidden"><input name="betrag${n}" type="number" min="0.01" max="1000" step="0.01" placeholder="Betrag in €" aria-label="Betrag ${n}">
+      <select class="feld richtung" name="richtung${n}" aria-label="Art ${n}"><option value="kosten">Belastung</option><option value="guthaben">Gutschrift (mit Freigabe)</option></select>
+      <input class="zweck" name="zweck${n}" maxlength="100" placeholder="Verwendungszweck (optional)"></div>`;
+  const formular = !darf ? "" : !leistungen.length ? `<div class="info">Noch keine Leistungen mit Preis angelegt.</div>` :
+    `<form class="buchen" onsubmit="buchen(event,${i})">${[1,2,3].map(zeile).join("")}<button>Buchen</button></form><div class="info" role="status">${i === pos ? esc(hinweis) : ""}</div>`;
+  return `<div class="kopf"><div class="wappen">${esc(kuerzel)}</div><div><h2>${esc(p.name)}</h2>Karte ${i} von ${spieler.length}</div></div>
+    <div class="saldo"><span>Kontostand</span><span class="gross ${farbe(p.saldo)}">${euro(p.saldo)}</span></div>${formular}${ich?.role === "admin" ? `<div class="info"><button onclick="neuerCode(this,${i})">Registrierungscode erzeugen</button></div>` : ""}
+    <ul class="liste">${zeilen || "<li>Noch keine Buchungen.</li>"}<li><span>Anfangssaldo</span><b>${euro(p.start)}</b></li></ul>`;
+}
+
+function zeige(ziel) {
+  if (ziel < 0 || ziel > spieler.length || ziel === pos) return;
+  document.querySelectorAll(".blatt").forEach(b => b.remove());
+  const vor = ziel > pos, blatt = document.createElement("div");
+  const alt = inhalt(pos);
+  hinweis = "";
+  pos = ziel;
+  const neu = inhalt(ziel);
+  blatt.className = "seite blatt";
+  blatt.innerHTML = vor ? alt : neu;
+  $("buch").append(blatt);
+  $("seite").innerHTML = vor ? neu : alt;
+  knoepfe();
+  const bilder = [{transform:"rotateY(0deg)"},{transform:"rotateY(-110deg)"}];
+  const lauf = blatt.animate(vor ? bilder : bilder.reverse(), {duration:550, easing:"ease-in-out", fill:"forwards"});
+  lauf.onfinish = () => { if (!vor) $("seite").innerHTML = neu; blatt.remove(); };
+}
+
+function wahl(select) {
+  const zeile = select.parentElement, frei = zeile.nextElementSibling, name = select.value;
+  const istFrei = FREI.includes(name);
+  frei.classList.toggle("hidden", !istFrei);
+  zeile.querySelector("input").classList.toggle("hidden", istFrei);
+  frei.querySelector("input").required = istFrei;
+  frei.querySelector(".richtung").classList.toggle("hidden", name !== "Sonstiges");
+  frei.querySelector(".zweck").classList.toggle("hidden", name !== "Sonstiges");
+}
+async function buchen(ev, i) {
+  ev.preventDefault();
+  const form = ev.target, knopf = form.querySelector("button"), info = form.nextElementSibling;
+  const d = Object.fromEntries(new FormData(form)), p = spieler[i-1];
+  const posten = [1,2,3].filter(n => d["leistung"+n]).map(n => ({leistung:d["leistung"+n], menge:Number(d["menge"+n] || 1), betrag:Number(d["betrag"+n]), richtung:d["richtung"+n], zweck:d["zweck"+n]}));
+  const token = speicher.get("ah_token"), ok = [];
+  let fehlertext = "", offen = false;
+  knopf.disabled = true;
+  info.textContent = "Wird gebucht …";
+  for (const x of posten) {
+    try {
+      let status;
+      if (demo) {
+        const frei = FREI.includes(x.leistung);
+        let betrag = frei ? x.betrag : demo.leistungen.find(l => l.Leistung === x.leistung).Preis * x.menge;
+        if (x.leistung === "Einzahlung" || (x.leistung === "Sonstiges" && x.richtung === "guthaben")) betrag = -betrag;
+        status = betrag < 0 && ich.role !== "admin" ? "Vorbehalt" : "Offen";
+        demo.buchungen.push({SpielerID:p.id, Leistung:x.leistung, Menge:frei ? 1 : x.menge, Betrag:betrag, Status:status, Verwendungszweck:x.leistung === "Sonstiges" ? x.zweck : "", Datum:new Date()});
+      } else status = (await api("book", {token, spielerId:p.id, ...x})).status;
+      offen ||= status === "Vorbehalt";
+      ok.push(FREI.includes(x.leistung) ? `${x.leistung} ${euro(x.betrag)}` : `${x.menge} × ${x.leistung}`);
+    } catch (fehler) {
+      fehlertext = ` Keine Bestätigung für ${x.leistung} und folgende: ${fehler.message}. Bitte erst die Liste prüfen.`;
+      break;
+    }
+  }
+  try {
+    if (demo) aufbauen(demo); else await laden(token);
+    hinweis = (ok.length ? `Gebucht für ${p.name}: ${ok.join(", ")}.` : "") + (offen ? " Die Gutschrift wartet auf Freigabe." : "") + fehlertext;
+    pos = spieler.findIndex(x => x.id === p.id) + 1;
+    $("seite").innerHTML = inhalt(pos);
+    knoepfe();
+  } catch { info.textContent = `Gebucht: ${ok.join(", ") || "nichts bestätigt"}. Bitte Seite neu laden.`; }
+}
+async function freigeben(knopf) {
+  const id = spieler[pos-1].id, token = speicher.get("ah_token");
+  knopf.disabled = true;
+  try {
+    await api("approveBooking", {token, buchungsId:knopf.dataset.id});
+    await laden(token);
+    pos = spieler.findIndex(x => x.id === id) + 1;
+    $("seite").innerHTML = inhalt(pos);
+    knoepfe();
+  } catch (fehler) { alert("Freigabe nicht bestätigt: " + fehler.message); knopf.disabled = false; }
+}
+async function loeschen(knopf) {
+  // Erst der zweite Tipp löscht.
+  if (!knopf.dataset.sicher) {
+    knopf.dataset.sicher = "1";
+    knopf.textContent = "Wirklich?";
+    setTimeout(() => { delete knopf.dataset.sicher; knopf.textContent = "Löschen"; }, 3000);
     return;
   }
-
-  if (!/^\d{6,12}$/.test(pin)) {
-    showMessage("registerMessage", "Die PIN muss 6 bis 12 Ziffern enthalten.");
-    return;
-  }
-
+  const id = spieler[pos-1].id, token = speicher.get("ah_token");
+  knopf.disabled = true;
   try {
-    const result = await api("register", { code, pin });
-    saveSession(result);
-    showMessage("registerMessage", "Registrierung erfolgreich.", true);
-  } catch (error) {
-    showMessage("registerMessage", error.message);
-  }
+    await api("cancelBooking", {token, buchungsId:knopf.dataset.id});
+    await laden(token);
+    pos = spieler.findIndex(x => x.id === id) + 1;
+    $("seite").innerHTML = inhalt(pos);
+    knoepfe();
+  } catch (fehler) { alert("Löschen nicht bestätigt: " + fehler.message); knopf.disabled = false; }
 }
-
-async function adminLogin() {
-  const pin = document.getElementById("adminPin").value;
-
+async function neuerCode(knopf, i) {
+  const feld = knopf.parentElement;
+  knopf.disabled = true;
   try {
-    const result = await api("adminLogin", { pin });
-    saveSession(result);
-    showMessage("adminMessage", "Admin-Anmeldung erfolgreich.", true);
-  } catch (error) {
-    showMessage("adminMessage", error.message);
+    const e = await api("createCode", {token:speicher.get("ah_token"), spielerId:spieler[i-1].id});
+    feld.textContent = `Code für ${e.name}: ${e.code}`;
+  } catch (fehler) { knopf.textContent = "Fehlgeschlagen: " + fehler.message; knopf.disabled = false; }
+}
+function kommende() {
+  const heute = new Date().setHours(0,0,0,0);
+  return (daten.termine || []).filter(t => new Date(t.Datum) >= heute)
+    .sort((a,b) => new Date(a.Datum) - new Date(b.Datum) || String(a.Uhrzeit).localeCompare(String(b.Uhrzeit)));
+}
+const tag = t => new Date(t.Datum).toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit"});
+const zusagenFuer = t => (daten.spielanmeldungen || []).filter(a => a.TerminID === t.TerminID);
+function termine() {
+  const alle = kommende(), spiel = alle.find(t => t.Typ === "Spiel");
+  const liste = alle.slice(0,6).map(t => {
+    const meine = zusagenFuer(t), mein = meine.find(a => a.SpielerID === ich?.id)?.Status;
+    const knoepfchen = ich?.role !== "player" ? "" : `<div class="wahl">${["Dabei","Vielleicht","Nicht dabei"].map(st => `<button class="${mein === st ? "aktiv" : ""}" aria-pressed="${mein === st}" data-id="${esc(t.TerminID)}" onclick="zusagen(this,'${st}')">${st}</button>`).join("")}</div>`;
+    return `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p><p>${meine.filter(a => a.Status === "Dabei").length} angemeldet</p>${knoepfchen}</div>`;
+  }).join("") || "<p>Noch keine Termine eingetragen.</p>";
+  let spielfeld = "";
+  if (spiel) {
+    const namen = zusagenFuer(spiel).filter(a => a.Status === "Dabei").map(a => spieler.find(p => p.id === a.SpielerID)?.name).filter(Boolean);
+    spielfeld = `<div class="box"><h2>Nächstes Spiel</h2><p><b>${tag(spiel)} ${esc(spiel.Uhrzeit)}</b> ${esc(spiel.Information)}</p><p>Dabei: ${esc(namen.join(", ")) || "noch niemand"}</p></div>`;
   }
+  const neu = ich?.role === "admin" ? `<details class="box"><summary>Termin eintragen</summary>
+    <form onsubmit="neuerTermin(event)">
+      <select class="feld" name="typ"><option>Training</option><option>Sauna</option><option>Essen</option><option>Spiel</option></select>
+      <input name="datum" type="date" required aria-label="Datum">
+      <input name="uhrzeit" type="time" required aria-label="Uhrzeit">
+      <input name="ort" placeholder="Ort">
+      <input name="information" placeholder="Information, z. B. Gegner">
+      <button>Termin speichern</button><div class="meldung"></div>
+    </form></details>` : "";
+  $("termine").innerHTML = `<div class="box"><h2>Nächste Termine</h2>${liste}
+    <p><a href="${API_URL.replace("https:","webcal:")}?feed=kalender">Kalender abonnieren</a></p>
+    <details><summary>Google Kalender?</summary><p>Diese Adresse unter „Per URL“ hinzufügen:</p><input readonly value="${API_URL}?feed=kalender" onfocus="this.select()"></details></div>${spielfeld}${neu}`;
 }
-
-
-async function saveSession(result) {
-  localStorage.setItem("ah_token", result.token);
-  localStorage.setItem("ah_role", result.role);
-
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("registerBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-
-  await loadDashboard();
-}
-
-async function loadDashboard() {
-  const data = await api("listData", {
-    token: localStorage.getItem("ah_token")
-  });
-  if (!data || !Array.isArray(data.spieler)) {
-    alert("Die Spielerdaten konnten nicht geladen werden.");
-    return;
+async function zusagen(knopf, status) {
+  const terminId = knopf.dataset.id;
+  if (demo) {
+    demo.spielanmeldungen = demo.spielanmeldungen.filter(a => a.TerminID !== terminId || a.SpielerID !== ich.id);
+    demo.spielanmeldungen.push({TerminID:terminId, SpielerID:ich.id, Status:status});
+    return termine();
   }
-
-  const balances = {};
-
-  data.spieler.forEach(player => {
-    balances[player.id] = Number(player.anfangssaldo || 0);
-  });
-
-  (data.buchungen || [])
-    .filter(b => b.Status !== "Storniert")
-    .forEach(b => {
-      if (balances[b.SpielerID] !== undefined) {
-        balances[b.SpielerID] += Number(b.Betrag || 0);
-      }
-    });
-
-  const list = document.getElementById("playerBalances");
-
-  list.innerHTML = data.spieler
-    .sort((a, b) => a.name.localeCompare(b.name, "de"))
-    .map(player => `
-      <div class="cash-row">
-        <span>${player.name}</span>
-        <strong>${balances[player.id].toFixed(2).replace(".", ",")} €</strong>
-      </div>
-    `).join("");
+  const token = speicher.get("ah_token");
+  knopf.disabled = true;
+  try { await api("rsvp", {token, terminId, status}); await laden(token); }
+  catch (fehler) { alert("Anmeldung nicht bestätigt: " + fehler.message); knopf.disabled = false; }
+}
+async function neuerTermin(ev) {
+  ev.preventDefault();
+  const form = ev.target, d = Object.fromEntries(new FormData(form)), knopf = form.querySelector("button");
+  const token = speicher.get("ah_token");
+  // Mit "Uhr" bleibt die Zeit in der Tabelle ein Text.
+  d.uhrzeit += " Uhr";
+  knopf.disabled = true;
+  try { await api("createAppointment", {token, ...d}); await laden(token); }
+  catch (fehler) { form.querySelector(".meldung").textContent = fehler.message; knopf.disabled = false; }
+}
+function knoepfe() {
+  $("zurueck").disabled = pos === 0;
+  $("weiter").disabled = pos === spieler.length;
+}
+function suchen(text) {
+  const t = text.trim().toLowerCase();
+  const n = t ? spieler.findIndex(p => p.name.toLowerCase().includes(t)) : -1;
+  if (n >= 0) zeige(n + 1);
 }
 
-function logout() {
-  localStorage.removeItem("ah_token");
-  localStorage.removeItem("ah_role");
+let wisch = null;
+$("buch").addEventListener("pointerdown", e => wisch = e.target.closest("form") ? null : [e.clientX, e.clientY]);
+$("buch").addEventListener("pointerup", e => {
+  if (!wisch) return;
+  const dx = e.clientX - wisch[0], dy = e.clientY - wisch[1];
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) zeige(pos + (dx < 0 ? 1 : -1));
+  wisch = null;
+});
+document.addEventListener("keydown", e => {
+  if (["INPUT","SELECT","TEXTAREA"].includes(e.target.tagName) || !spieler.length) return;
+  if (e.key === "ArrowRight") zeige(pos + 1);
+  if (e.key === "ArrowLeft") zeige(pos - 1);
+});
+
+function beispiel() {
+  demo = {
+    spieler:[{id:1,name:"Beispiel Anton",anfangssaldo:20},{id:2,name:"Beispiel Bernd",anfangssaldo:0},{id:3,name:"Beispiel Carla",anfangssaldo:10}],
+    leistungen:[{Leistung:"Getränk",Preis:1.5},{Leistung:"Essen",Preis:5},{Leistung:"Sauna",Preis:3}],
+    buchungen:[{SpielerID:1,Betrag:3,Leistung:"Getränk",Menge:2,Datum:"2026-12-18"}]
+  };
+  demo.termine = [{TerminID:"s",Typ:"Spiel",Datum:"2027-01-15",Uhrzeit:"19:00 Uhr",Ort:"Beispielplatz",Information:"Testspiel",Aktiv:true}];
+  demo.spielanmeldungen = [];
+  ich = {id:1, role:"player"};
+  aufbauen(demo);
+}
+function abmelden() {
+  ["ah_token","ah_role"].forEach(speicher.del);
   location.reload();
 }
-
+async function oeffentlich() {
+  try {
+    const d = await api("publicData");
+    daten = {...daten, ...d};
+    $("offen").innerHTML = kommende().slice(0,6).map(t => `<div class="termin"><p><b>${esc(t.Typ)} · ${tag(t)} ${esc(t.Uhrzeit)}</b></p><p>${esc([t.Ort,t.Information].filter(Boolean).join(" · "))}</p><p>${Number(t.angemeldet)} angemeldet</p></div>`).join("") || "<p>Noch keine Termine eingetragen.</p>";
+  } catch { $("offen").innerHTML = "<p>Termine sind gerade erst nach der Anmeldung sichtbar.</p>"; }
+}
+oeffentlich();
+const gemerkt = speicher.get("ah_token");
+if (gemerkt) laden(gemerkt).catch(() => speicher.del("ah_token"));
 </script>
-
 </body>
 </html>
-
